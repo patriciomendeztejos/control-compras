@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control de Compras</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛒</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Mono:wght@500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/oc.css">
+<link rel="stylesheet" href="css/conexion.css">
+</head>
+<body>
+
+<!-- ── SIDEBAR ──────────────────────────────────────── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon"><i class="fa-solid fa-cart-shopping"></i></div>
+    <div>
+      <div class="brand-name">Compras</div>
+      <div class="brand-sub">Control de Pedidos</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a class="nav-link active" data-page="dashboard">
+      <i class="fa-solid fa-gauge-high"></i><span>Resumen</span>
+    </a>
+
+    <!-- ── Línea General ─────────────────────────── -->
+    <div class="nav-section">Línea General</div>
+    <a class="nav-link" data-page="registro">
+      <i class="fa-solid fa-basket-shopping"></i><span>Nueva Compra</span>
+    </a>
+    <a class="nav-link" data-page="historial">
+      <i class="fa-solid fa-table-list"></i><span>Historial</span>
+    </a>
+    <a class="nav-link" data-page="precios">
+      <i class="fa-solid fa-tag"></i><span>Precios</span>
+    </a>
+
+    <!-- ── Línea Pan ──────────────────────────────── -->
+    <div class="nav-section">🍞 Línea Pan</div>
+    <a class="nav-link" data-page="registro-pan">
+      <i class="fa-solid fa-bread-slice"></i><span>Nueva Compra Pan</span>
+    </a>
+    <a class="nav-link" data-page="historial-pan">
+      <i class="fa-solid fa-list-check"></i><span>Historial Pan</span>
+    </a>
+    <a class="nav-link" data-page="precios-pan">
+      <i class="fa-solid fa-coins"></i><span>Precios Pan</span>
+    </a>
+
+    <!-- ── v5.0: Órdenes y Cotizaciones ───────────── -->
+    <div class="nav-section">Órdenes y Cotizaciones</div>
+    <a class="nav-link" data-page="importar">
+      <i class="fa-solid fa-file-import"></i><span>Importar OC (Excel)</span>
+    </a>
+    <a class="nav-link" data-page="cotizaciones">
+      <i class="fa-solid fa-file-signature"></i><span>Cotizaciones</span>
+    </a>
+
+    <!-- ── Reportes ───────────────────────────────── -->
+    <div class="nav-section">Reportes</div>
+    <a class="nav-link" data-page="entrega">
+      <i class="fa-solid fa-truck-ramp-box"></i><span>Entrega Mensual</span>
+    </a>
+    <a class="nav-link" data-page="reporte-mensual">
+      <i class="fa-solid fa-chart-bar"></i><span>Reporte Mensual</span>
+    </a>
+    <a class="nav-link" data-page="exportar">
+      <i class="fa-solid fa-file-export"></i><span>Exportar & Enviar</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-user">
+    <i class="fa-solid fa-store"></i>
+    <div class="su-info">
+      <span class="su-name">Mi Negocio</span>
+      <span class="su-role">Versión web v6.0</span>
+    </div>
+    <button class="sidebar-conexion" onclick="mostrarConexion()" title="Cambiar URL o token"><i class="fa-solid fa-plug"></i></button>
+  </div>
+</aside>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- ── MAIN ─────────────────────────────────────────── -->
+<main class="main" id="main">
+
+  <header class="topbar">
+    <button class="hamburger" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+    <h1 class="topbar-title" id="pageTitle">Resumen</h1>
+    <div class="topbar-right">
+      <div class="week-pill" id="weekPill"><i class="fa-solid fa-calendar-week"></i> Semana —</div>
+    </div>
+  </header>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- ══════════════════════════════════════════════════
+       DASHBOARD
+  ══════════════════════════════════════════════════ -->
+  <section class="page active" id="page-dashboard">
+
+    <!-- Banner -->
+    <div class="dash-banner">
+      <div style="position:relative;z-index:1">
+        <div class="dash-banner-title">Datos de Ventas de los Pedidos</div>
+        <div class="dash-banner-sub" id="dashBannerSub">Cargando información del mes…</div>
+      </div>
+      <i class="fa-solid fa-store dash-banner-icon"></i>
+    </div>
+
+    <!-- KPIs — 5 cards: 4 generales + 1 Pan -->
+    <div class="kpi-row" id="kpiRow">
+      <div class="kpi-skel"></div><div class="kpi-skel"></div>
+      <div class="kpi-skel"></div><div class="kpi-skel"></div>
+      <div class="kpi-skel kpi-skel-pan"></div>
+    </div>
+
+    <!-- Ventas por Semana -->
+    <div class="card dash-semanas-card">
+      <div class="card-head">
+        <i class="fa-solid fa-calendar-check"></i> Ventas por Semana
+        <span style="font-size:12px;font-weight:500;color:var(--muted);margin-left:auto" id="dashMesLabel"></span>
+      </div>
+      <div class="semanas-ventas-row" id="semanasRow">
+        <div class="vsem-skel"></div>
+        <div class="vsem-skel"></div>
+        <div class="vsem-skel"></div>
+        <div class="vsem-skel"></div>
+      </div>
+    </div>
+
+        <!-- Gráficos animados -->
+    <div class="charts-grid">
+      <div class="card chart-card reveal" data-chart="chSemanas">
+        <div class="card-head"><i class="fa-solid fa-chart-column"></i> Comparativo semanal · General vs Pan</div>
+        <div class="chart-box"><canvas id="chSemanas"></canvas></div>
+      </div>
+      <div class="card chart-card reveal" data-chart="chReparto">
+        <div class="card-head"><i class="fa-solid fa-chart-pie"></i> Reparto del mes</div>
+        <div class="chart-box"><canvas id="chReparto"></canvas></div>
+      </div>
+      <div class="card chart-card chart-wide reveal" data-chart="chDiario">
+        <div class="card-head"><i class="fa-solid fa-chart-line"></i> Evolución diaria del mes</div>
+        <div class="chart-box"><canvas id="chDiario"></canvas></div>
+      </div>
+      <div class="card chart-card reveal" data-chart="chTop">
+        <div class="card-head"><i class="fa-solid fa-ranking-star"></i> Top 6 productos del mes</div>
+        <div class="chart-box"><canvas id="chTop"></canvas></div>
+      </div>
+      <div class="card chart-card reveal" data-chart="chMeses">
+        <div class="card-head"><i class="fa-solid fa-calendar-days"></i> Últimos 6 meses</div>
+        <div class="chart-box"><canvas id="chMeses"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Bottom: Top productos + Acciones -->
+    <div class="dash-bottom">
+      <div class="card">
+        <div class="card-head"><i class="fa-solid fa-fire"></i> Top Productos del Mes</div>
+        <div id="topTable"><p class="muted-center">Cargando…</p></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><i class="fa-solid fa-bolt"></i> Acciones Rápidas</div>
+        <div class="quick-actions">
+          <button class="btn btn-blue btn-full" onclick="navigate('registro')">
+            <i class="fa-solid fa-plus"></i> Nueva Compra General
+          </button>
+          <button class="btn btn-amber btn-full" onclick="navigate('registro-pan')">
+            <i class="fa-solid fa-bread-slice"></i> Nueva Compra Pan
+          </button>
+          <button class="btn btn-green btn-full" onclick="navigate('importar')">
+            <i class="fa-solid fa-file-import"></i> Importar OC desde Excel
+          </button>
+          <button class="btn btn-outline btn-full" onclick="navigate('cotizaciones'); nuevaCotizacion();">
+            <i class="fa-solid fa-file-signature"></i> Nueva Cotización
+          </button>
+          <button class="btn btn-outline btn-full" onclick="navigate('historial')">
+            <i class="fa-solid fa-list"></i> Ver Historial
+          </button>
+          <button class="btn btn-outline btn-full" onclick="navigate('exportar')">
+            <i class="fa-solid fa-file-pdf"></i> Exportar PDF
+          </button>
+          <hr class="quick-divider">
+          <div class="quick-stat" id="qsSemana">
+            <span class="qs-label"><i class="fa-solid fa-calendar-week"></i> Semana actual</span>
+            <span class="qs-val" id="qsSemanaVal">—</span>
+          </div>
+          <div class="quick-stat" id="qsProductos">
+            <span class="qs-label"><i class="fa-solid fa-boxes-stacked"></i> Productos catálogo</span>
+            <span class="qs-val" id="qsProductosVal">—</span>
+          </div>
+          <div class="quick-stat" id="qsCompras">
+            <span class="qs-label"><i class="fa-solid fa-receipt"></i> Pedidos este mes</span>
+            <span class="qs-val" id="qsComprasVal">—</span>
+          </div>
+          <!-- NUEVO: stat pan -->
+          <div class="quick-stat quick-stat-pan" id="qsPan">
+            <span class="qs-label"><i class="fa-solid fa-bread-slice"></i> Pedidos Pan este mes</span>
+            <span class="qs-val" id="qsPanVal">—</span>
+          </div>
+          <div class="quick-stat quick-stat-cot">
+            <span class="qs-label"><i class="fa-solid fa-hourglass-half"></i> Cotizaciones pendientes</span>
+            <span class="qs-val" id="qsCotPendVal">—</span>
+          </div>
+          <div class="quick-stat quick-stat-cot">
+            <span class="qs-label"><i class="fa-solid fa-circle-check"></i> Cotizaciones aceptadas (mes)</span>
+            <span class="qs-val" id="qsCotAcepVal">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       REGISTRO GENERAL
+  ══════════════════════════════════════════════════ -->
+  <section class="page" id="page-registro">
+
+    <div class="reg-date-bar">
+      <div class="fg">
+        <label><i class="fa-solid fa-calendar-day"></i> Fecha del Pedido <span class="req">*</span></label>
+        <input class="inp" id="regFecha" type="date" style="width:180px">
+      </div>
+      <div class="fg" style="flex:1">
+        <label><i class="fa-solid fa-magnifying-glass"></i> Buscar Producto</label>
+        <input class="inp" id="prodSearch" placeholder="Escribe para filtrar…" oninput="filtrarProductos()">
+      </div>
+    </div>
+
+    <div class="cat-bar" id="catBar">
+      <button class="cat-chip active" data-cat="Todas"      onclick="setCategoria('Todas')"><i class="fa-solid fa-border-all"></i> Todas</button>
+      <button class="cat-chip" data-cat="Frutas"     onclick="setCategoria('Frutas')"><i class="fa-solid fa-apple-whole"></i> Frutas</button>
+      <button class="cat-chip" data-cat="Verduras"   onclick="setCategoria('Verduras')"><i class="fa-solid fa-carrot"></i> Verduras</button>
+      <button class="cat-chip" data-cat="Carnes"     onclick="setCategoria('Carnes')"><i class="fa-solid fa-drumstick-bite"></i> Carnes</button>
+      <button class="cat-chip" data-cat="Congelados" onclick="setCategoria('Congelados')"><i class="fa-solid fa-snowflake"></i> Congelados</button>
+      <button class="cat-chip" data-cat="Pescados"   onclick="setCategoria('Pescados')"><i class="fa-solid fa-fish"></i> Pescados</button>
+      <button class="cat-chip" data-cat="Abarrotes"  onclick="setCategoria('Abarrotes')"><i class="fa-solid fa-wheat-awn"></i> Abarrotes</button>
+      <button class="cat-chip" data-cat="Otros" onclick="setCategoria('Otros')"><i class="fa-solid fa-tags"></i> Otros</button>
+    </div>
+
+    <div class="registro-layout">
+      <div>
+        <div class="card" style="padding:14px">
+          <div class="card-head" style="margin-bottom:12px">
+            <i class="fa-solid fa-boxes-stacked"></i> Productos
+            <span style="font-size:12px;font-weight:500;color:var(--muted);margin-left:auto" id="prodCount"></span>
+          </div>
+          <div class="productos-grid" id="productosGrid">
+            <p class="muted-center" style="grid-column:1/-1">Cargando productos…</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="cart-panel-wrap">
+        <div class="card cart-panel">
+          <div class="cart-panel-head">
+            <i class="fa-solid fa-cart-shopping"></i>
+            Mi Carrito
+            <span class="cart-badge" id="cartCount">0</span>
+          </div>
+          <div id="cartItems">
+            <div class="cart-empty">
+              <i class="fa-solid fa-cart-shopping"></i>
+              Agrega productos<br>para armar tu pedido
+            </div>
+          </div>
+          <div class="cart-footer" id="cartFooter" style="display:none">
+            <div class="cart-total-row">
+              <span class="cart-total-lbl">Total estimado</span>
+              <span class="cart-total-val" id="cartTotalVal">$0</span>
+            </div>
+            <button class="btn-cerrar-pedido" id="btnCerrarPedido" onclick="cerrarPedido()">
+              <i class="fa-solid fa-circle-check"></i> Cerrar Pedido
+            </button>
+            <button class="btn-vaciar" onclick="vaciarCarrito()">
+              <i class="fa-solid fa-trash"></i> Vaciar carrito
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       NUEVO: REGISTRO PAN
+  ══════════════════════════════════════════════════ -->
+  <section class="page" id="page-registro-pan">
+
+    <!-- Banner diferenciador Pan -->
+    <div class="pan-banner">
+      <i class="fa-solid fa-bread-slice"></i>
+      <div>
+        <div class="pan-banner-title">Línea Pan</div>
+        <div class="pan-banner-sub">Registra los pedidos de pan por separado de la línea general</div>
+      </div>
+    </div>
+
+    <div class="reg-date-bar reg-date-bar-pan">
+      <div class="fg">
+        <label><i class="fa-solid fa-calendar-day"></i> Fecha del Pedido <span class="req">*</span></label>
+        <input class="inp" id="regFechaPan" type="date" style="width:180px">
+      </div>
+      <div class="fg" style="flex:1">
+        <label><i class="fa-solid fa-magnifying-glass"></i> Buscar Pan</label>
+        <input class="inp" id="prodSearchPan" placeholder="Escribe para filtrar…" oninput="filtrarProductosPan()">
+      </div>
+    </div>
+
+    <div class="registro-layout">
+      <div>
+        <div class="card card-pan" style="padding:14px">
+          <div class="card-head" style="margin-bottom:12px">
+            <i class="fa-solid fa-bread-slice"></i> Productos de Pan
+            <span style="font-size:12px;font-weight:500;color:var(--muted);margin-left:auto" id="prodCountPan"></span>
+          </div>
+          <div class="productos-grid" id="productosGridPan">
+            <p class="muted-center" style="grid-column:1/-1">Cargando productos de pan…</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="cart-panel-wrap">
+        <div class="card cart-panel cart-panel-pan">
+          <div class="cart-panel-head cart-panel-head-pan">
+            <i class="fa-solid fa-bread-slice"></i>
+            Carrito Pan
+            <span class="cart-badge" id="cartCountPan">0</span>
+          </div>
+          <div id="cartItemsPan">
+            <div class="cart-empty">
+              <i class="fa-solid fa-bread-slice"></i>
+              Agrega panes<br>para armar tu pedido
+            </div>
+          </div>
+          <div class="cart-footer" id="cartFooterPan" style="display:none">
+            <div class="cart-total-row">
+              <span class="cart-total-lbl">Total estimado</span>
+              <span class="cart-total-val" id="cartTotalValPan">$0</span>
+            </div>
+            <button class="btn-cerrar-pedido btn-cerrar-pedido-pan" id="btnCerrarPedidoPan" onclick="cerrarPedidoPan()">
+              <i class="fa-solid fa-circle-check"></i> Cerrar Pedido Pan
+            </button>
+            <button class="btn-vaciar" onclick="vaciarCarritoPan()">
+              <i class="fa-solid fa-trash"></i> Vaciar carrito
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       HISTORIAL GENERAL
+  ══════════════════════════════════════════════════ -->
+  <section class="page" id="page-historial">
+    <div class="toolbar">
+      <div class="fg" style="flex:0 0 110px">
+        <label>Mes</label>
+        <select class="inp" id="histMes"><option value="">Todos</option></select>
+      </div>
+      <div class="fg" style="flex:0 0 90px">
+        <label>Año</label>
+        <select class="inp" id="histAnio"></select>
+      </div>
+      <div class="fg">
+        <label>Buscar</label>
+        <input class="inp" id="histSearch" placeholder="🔍 Filtrar…" oninput="filtrarHistorial()">
+      </div>
+      <button class="btn btn-outline mt-auto" onclick="cargarHistorial()">
+        <i class="fa-solid fa-rotate-right"></i> Actualizar
+      </button>
+      <button class="btn btn-danger mt-auto" id="btnBorrarSeleccionados" onclick="borrarSeleccionados()" disabled>
+        <i class="fa-solid fa-trash"></i> Borrar <span id="deleteCount"></span>
+      </button>
+    </div>
+    <div class="card table-card" style="overflow:auto">
+      <table class="dtable" id="histTable">
+        <thead><tr>
+          <th><input type="checkbox" id="selectAll" onclick="toggleSelectAll()" title="Seleccionar todos"></th>
+          <th>Fecha</th><th>Sem.</th><th>Producto</th><th>Código</th>
+          <th>Cant.</th><th>P.Unit.</th><th>Total</th><th>Acciones</th>
+        </tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+    <div class="totales-bar" id="histTotales"></div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       NUEVO: HISTORIAL PAN
+  ══════════════════════════════════════════════════ -->
+  <section class="page" id="page-historial-pan">
+    <div class="pan-banner pan-banner-sm">
+      <i class="fa-solid fa-bread-slice"></i>
+      <span>Historial — Línea Pan</span>
+    </div>
+    <div class="toolbar">
+      <div class="fg" style="flex:0 0 110px">
+        <label>Mes</label>
+        <select class="inp" id="histMesPan"><option value="">Todos</option></select>
+      </div>
+      <div class="fg" style="flex:0 0 90px">
+        <label>Año</label>
+        <select class="inp" id="histAnioPan"></select>
+      </div>
+      <div class="fg">
+        <label>Buscar</label>
+        <input class="inp" id="histSearchPan" placeholder="🔍 Filtrar…" oninput="filtrarHistorialPan()">
+      </div>
+      <button class="btn btn-outline mt-auto" onclick="cargarHistorialPan()">
+        <i class="fa-solid fa-rotate-right"></i> Actualizar
+      </button>
+      <button class="btn btn-danger mt-auto" id="btnBorrarSeleccionadosPan" onclick="borrarSeleccionadosPan()" disabled>
+        <i class="fa-solid fa-trash"></i> Borrar <span id="deleteCountPan"></span>
+      </button>
+    </div>
+    <div class="card table-card" style="overflow:auto">
+      <table class="dtable" id="histTablePan">
+        <thead><tr>
+          <th><input type="checkbox" id="selectAllPan" onclick="toggleSelectAllPan()" title="Seleccionar todos"></th>
+          <th>Fecha</th><th>Sem.</th><th>Producto</th><th>Código</th>
+          <th>Cant.</th><th>P.Unit.</th><th>Total</th><th>Acciones</th>
+        </tr></thead>
+        <tbody id="histBodyPan"></tbody>
+      </table>
+    </div>
+    <div class="totales-bar totales-bar-pan" id="histTotalesPan"></div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       PRECIOS GENERAL
+  ══════════════════════════════════════════════════ -->
+  <section class="page" id="page-precios">
+    <div class="toolbar">
+      <input class="inp" id="precioSearch" placeholder="🔍 Buscar producto…" oninput="filtrarPrecios()" style="flex:1">
+      <button class="btn btn-blue mt-auto" onclick="abrirModalNuevoProducto()">
+        <i class="fa-solid fa-plus"></i> Nuevo Producto
+      </button>
+    </div>
+    <p class="precios-hint">
+      <i class="fa-solid fa-circle-info"></i>
+      Cambia el precio y presiona <b>✓</b> para guardarlo. El botón <b>🗑</b> elimina el producto completo del catálogo
+      (las compras ya registradas en el historial no se borran).
+    </p>
+    <div id="preciosContenido"></div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       NUEVO: PRECIOS PAN
+  ══════════════════════════════════════════════════ -->
+  <section class="page" id="page-precios-pan">
+    <div class="pan-banner pan-banner-sm">
+      <i class="fa-solid fa-bread-slice"></i>
+      <span>Precios — Línea Pan</span>
+    </div>
+    <div class="toolbar">
+      <input class="inp" id="precioSearchPan" placeholder="🔍 Buscar pan…" oninput="filtrarPreciosPan()" style="flex:1">
+      <button class="btn btn-amber mt-auto" onclick="abrirModalNuevoProductoPan()">
+        <i class="fa-solid fa-plus"></i> Nuevo Pan
+      </button>
+    </div>
+    <p class="precios-hint">
+      <i class="fa-solid fa-circle-info"></i>
+      Cambia el precio y presiona <b>✓</b> para guardarlo. El botón <b>🗑</b> elimina el pan completo del catálogo
+      (las compras ya registradas no se borran).
+    </p>
+    <div id="preciosContenidoPan"></div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       REPORTE MENSUAL
+  ══════════════════════════════════════════════════ -->
+  <section class="page" id="page-reporte-mensual">
+    <div class="toolbar">
+      <div class="fg" style="flex:0 0 130px">
+        <label>Mes</label>
+        <select class="inp" id="repMes"></select>
+      </div>
+      <div class="fg" style="flex:0 0 90px">
+        <label>Año</label>
+        <select class="inp" id="repAnio"></select>
+      </div>
+      <button class="btn btn-blue mt-auto" onclick="verResumen()">
+        <i class="fa-solid fa-magnifying-glass"></i> Ver Resumen
+      </button>
+      <button class="btn btn-outline mt-auto" onclick="generarReporte()">
+        <i class="fa-solid fa-sheet-plastic"></i> Guardar en Hoja
+      </button>
+    </div>
+    <div id="resumenContent"><p class="muted-center">Selecciona mes y año.</p></div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       EXPORTAR & ENVIAR — 3 tarjetas: General, Precios, Pan
+  ══════════════════════════════════════════════════ -->
+  <section class="page" id="page-exportar">
+    <div class="export-grid">
+
+      <!-- Tarjeta 1: Orden de Compra General -->
+      <div class="card export-card">
+        <div class="export-icon green"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+        <h3 class="export-title">Orden de Compra</h3>
+        <p class="export-desc">Genera el PDF con el detalle de compras por semana para el proveedor general.</p>
+        <div class="form-row" style="margin-top:16px">
+          <div class="fg"><label>Mes</label><select class="inp" id="expMes"></select></div>
+          <div class="fg"><label>Año</label><select class="inp" id="expAnio"></select></div>
+        </div>
+        <div class="export-btns">
+          <button class="btn btn-green" onclick="exportarPDF('orden')">
+            <i class="fa-solid fa-file-pdf"></i> Generar PDF
+          </button>
+          <button class="btn btn-mail" onclick="abrirModalEmail('orden')">
+            <i class="fa-solid fa-envelope"></i> Enviar Email
+          </button>
+        </div>
+      </div>
+
+      <!-- Tarjeta 2: Lista de Precios -->
+      <div class="card export-card">
+        <div class="export-icon blue"><i class="fa-solid fa-list-ol"></i></div>
+        <h3 class="export-title">Lista de Precios</h3>
+        <p class="export-desc">Exporta el catálogo completo de precios actualizado en PDF.</p>
+        <div style="margin-top:48px"></div>
+        <div class="export-btns">
+          <button class="btn btn-blue" onclick="exportarPDF('precios')">
+            <i class="fa-solid fa-file-pdf"></i> Generar PDF
+          </button>
+          <button class="btn btn-mail" onclick="abrirModalEmail('precios')">
+            <i class="fa-solid fa-envelope"></i> Enviar Email
+          </button>
+        </div>
+      </div>
+
+      <!-- NUEVO: Tarjeta 3: Orden de Compra Pan -->
+      <div class="card export-card export-card-pan">
+        <div class="export-icon amber"><i class="fa-solid fa-bread-slice"></i></div>
+        <h3 class="export-title">Orden de Compra <span class="badge-pan-title">Pan</span></h3>
+        <p class="export-desc">Genera el PDF exclusivo de la línea Pan, con el formato del proveedor de panadería.</p>
+        <div class="form-row" style="margin-top:16px">
+          <div class="fg"><label>Mes</label><select class="inp" id="expMesPan"></select></div>
+          <div class="fg"><label>Año</label><select class="inp" id="expAnioPan"></select></div>
+        </div>
+        <div class="export-btns">
+          <button class="btn btn-amber" onclick="exportarPDF('pan')">
+            <i class="fa-solid fa-file-pdf"></i> Generar PDF Pan
+          </button>
+          <button class="btn btn-mail" onclick="abrirModalEmail('pan')">
+            <i class="fa-solid fa-envelope"></i> Enviar Email
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Historial PDFs generados -->
+    <div class="card" style="margin-top:20px">
+      <div class="card-head"><i class="fa-solid fa-clock-rotate-left"></i> Últimos PDFs generados</div>
+      <div id="pdfHistorial"><p class="muted-center">Los PDFs generados aparecerán aquí.</p></div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════════════════════════════════
+       v5.0: IMPORTAR OC DESDE EXCEL
+  ══════════════════════════════════════════════════ -->
+  <section class="page" id="page-importar">
+    <div class="card imp-head">
+      <div>
+        <h3 class="imp-title"><i class="fa-solid fa-file-excel"></i> Importar órdenes de compra desde Excel</h3>
+        <p class="export-desc">Elige uno o varios archivos (.xls / .xlsx). La app lee los productos, los relaciona con tu catálogo
+          (con apoyo de IA cuando hace falta) y te muestra una vista previa para revisar antes de guardar.</p>
+      </div>
+      <button class="ia-pill" id="iaPill" onclick="abrirModalIA()"><i class="fa-solid fa-robot"></i> <span>IA: …</span></button>
+    </div>
+
+    <div class="imp-opts">
+      <div class="fg"><label>Línea</label>
+        <select class="inp" id="impLinea"><option value="General">General</option><option value="Pan">Pan</option></select></div>
+      <div class="fg"><label>Guardar como</label>
+        <select class="inp" id="impDestino">
+          <option value="pedido">Pedido semanal (entra al detalle del mes)</option>
+          <option value="cotizacion">Cotización (se factura aparte)</option>
+        </select></div>
+    </div>
+
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="impArchivos" accept=".xls,.xlsx" multiple onchange="seleccionarArchivos(this.files)">
+      <i class="fa-solid fa-cloud-arrow-up"></i>
+      <span><b>Arrastra aquí los archivos Excel</b> o haz clic para elegirlos</span>
+      <small>Las hojas ocultas del archivo se ignoran · nada se guarda hasta que confirmes</small>
+    </label>
+
+    <div id="impPreview"></div>
+
+    <div class="card" style="margin-top:18px">
+      <div class="card-head"><i class="fa-solid fa-clock-rotate-left"></i> OC cargadas
+        <button class="btn btn-outline btn-icon" style="margin-left:auto" onclick="cargarOCRecibidas()" title="Actualizar"><i class="fa-solid fa-rotate-right"></i></button>
+      </div>
+      <div style="overflow:auto">
+        <table class="dtable dtable-free">
+          <thead><tr><th>ID</th><th>Carga</th><th>Línea</th><th>Destino</th><th>Referencia</th><th>Fecha pedido</th>
+            <th>Líneas</th><th>Total</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="ocRecBody"><tr><td colspan="10" class="muted-center">Cargando…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       v5.0: COTIZACIONES (no entran al historial)
+  ══════════════════════════════════════════════════ -->
+  <section class="page" id="page-cotizaciones">
+    <div class="cot-kpis" id="cotKpis"></div>
+    <div class="toolbar">
+      <div class="fg" style="flex:0 0 120px"><label>Mes</label><select class="inp" id="cotMes"></select></div>
+      <div class="fg" style="flex:0 0 90px"><label>Año</label><select class="inp" id="cotAnio"></select></div>
+      <div class="fg" style="flex:0 0 140px"><label>Estado</label>
+        <select class="inp" id="cotEstado"><option value="">Todos</option><option>Pendiente</option><option>Aceptada</option><option>Rechazada</option><option>Anulada</option></select></div>
+      <div class="fg" style="flex:0 0 120px"><label>Línea</label>
+        <select class="inp" id="cotLinea"><option value="">Todas</option><option>General</option><option>Pan</option></select></div>
+      <button class="btn btn-outline mt-auto" onclick="cargarCotizaciones()"><i class="fa-solid fa-rotate-right"></i> Actualizar</button>
+      <button class="btn btn-blue mt-auto" onclick="nuevaCotizacion()"><i class="fa-solid fa-plus"></i> Nueva Cotización</button>
+    </div>
+    <p class="precios-hint"><i class="fa-solid fa-circle-info"></i>
+      Las cotizaciones <b>no</b> se registran en el historial ni en el detalle mensual. Si el cliente la acepta, se factura aparte.
+      Al <b>eliminar</b> la última cotización, su número se vuelve a usar en la siguiente.</p>
+    <div class="card table-card" style="overflow:auto">
+      <table class="dtable dtable-free">
+        <thead><tr><th>N°</th><th>Fecha</th><th>Línea</th><th>Cliente / Unidad</th><th>Referencia</th><th>Ítems</th>
+          <th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody id="cotBody"><tr><td colspan="9" class="muted-center">Cargando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       v5.0: ENTREGA MENSUAL (detalle que va a la factura)
+  ══════════════════════════════════════════════════ -->
+  <section class="page" id="page-entrega">
+    <div class="toolbar">
+      <div class="fg" style="flex:0 0 130px"><label>Mes</label><select class="inp" id="entMes"></select></div>
+      <div class="fg" style="flex:0 0 90px"><label>Año</label><select class="inp" id="entAnio"></select></div>
+      <div class="fg" style="flex:0 0 120px"><label>Línea</label>
+        <select class="inp" id="entLinea"><option>General</option><option>Pan</option></select></div>
+      <button class="btn btn-blue mt-auto" onclick="verEntrega()"><i class="fa-solid fa-magnifying-glass"></i> Ver detalle</button>
+      <button class="btn btn-green mt-auto" onclick="entregaPDF()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+      <button class="btn btn-mail mt-auto" onclick="entregaEmail()"><i class="fa-solid fa-envelope"></i> Enviar</button>
+      <button class="btn btn-outline mt-auto" onclick="entregaExcel()"><i class="fa-solid fa-file-excel"></i> Excel</button>
+    </div>
+    <div id="entregaContenido"><p class="muted-center">Selecciona el mes y presiona "Ver detalle".</p></div>
+  </section>
+
+<!-- ══════════════════════════════════════════════════════
+     MODALES
+══════════════════════════════════════════════════════ -->
+
+<!-- Modal Editar Compra General -->
+<div class="modal-bg" id="modalEditarBg">
+  <div class="modal">
+    <div class="modal-hd">
+      <span class="modal-ttl">Editar Compra</span>
+      <button class="modal-x" onclick="cerrarModal('modalEditarBg')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editFila">
+      <div class="form-row">
+        <div class="fg"><label>Fecha</label><input class="inp" id="editFecha" type="date"></div>
+        <div class="fg"><label>Producto</label><select class="inp" id="editAlimento" onchange="actualizarCodigosEdit()"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="fg"><label>Código</label><select class="inp" id="editCodigo"></select></div>
+        <div class="fg"><label>Cantidad</label><input class="inp" id="editCantidad" type="number" min="0.1" step="0.1"></div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="cerrarModal('modalEditarBg')">Cancelar</button>
+      <button class="btn btn-blue" onclick="guardarEdicion()"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- NUEVO: Modal Editar Compra Pan -->
+<div class="modal-bg" id="modalEditarPanBg">
+  <div class="modal">
+    <div class="modal-hd">
+      <span class="modal-ttl">✏️ Editar Compra Pan</span>
+      <button class="modal-x" onclick="cerrarModal('modalEditarPanBg')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editFilaPan">
+      <div class="form-row">
+        <div class="fg"><label>Fecha</label><input class="inp" id="editFechaPan" type="date"></div>
+        <div class="fg"><label>Producto</label><select class="inp" id="editAlimentoPan" onchange="actualizarCodigosEditPan()"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="fg"><label>Código</label><select class="inp" id="editCodigoPan"></select></div>
+        <div class="fg"><label>Cantidad</label><input class="inp" id="editCantidadPan" type="number" min="0.1" step="0.1"></div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="cerrarModal('modalEditarPanBg')">Cancelar</button>
+      <button class="btn btn-amber" onclick="guardarEdicionPan()"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Editar Precio (General) -->
+<div class="modal-bg" id="modalPrecioBg">
+  <div class="modal modal-sm">
+    <div class="modal-hd">
+      <span class="modal-ttl" id="modalPrecioTitulo">Editar Precio</span>
+      <button class="modal-x" onclick="cerrarModal('modalPrecioBg')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editPrecioAlimento">
+      <input type="hidden" id="editPrecioCodigo">
+      <div class="fg"><label>Nuevo Precio ($)</label><input class="inp" id="editPrecioVal" type="number" min="0" placeholder="0"></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="cerrarModal('modalPrecioBg')">Cancelar</button>
+      <button class="btn btn-blue" onclick="guardarPrecio()"><i class="fa-solid fa-check"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Nuevo Producto General -->
+<div class="modal-bg" id="modalNuevoProductoBg">
+  <div class="modal">
+    <div class="modal-hd">
+      <span class="modal-ttl">Agregar Nuevo Producto</span>
+      <button class="modal-x" onclick="cerrarModal('modalNuevoProductoBg')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="fg">
+        <label>Nombre del Producto <span class="req">*</span></label>
+        <input class="inp" id="npNombre" placeholder="Ej: Tomate Cherry">
+      </div>
+            <div class="fg">
+        <label>Categoría <span class="req">*</span></label>
+        <select class="inp" id="npCategoria">
+          <option value="">— Elige una categoría —</option>
+          <option value="Frutas">Frutas</option>
+          <option value="Verduras">Verduras</option>
+          <option value="Carnes">Carnes</option>
+          <option value="Congelados">Congelados</option>
+          <option value="Pescados">Pescados</option>
+          <option value="Abarrotes">Abarrotes</option>
+          <option value="Otros">Otros</option>
+        </select>
+      </div>
+      <div id="npCodigos">
+        <div class="codigo-row">
+          <div class="fg"><label>Unidad/Código 1</label><input class="inp np-cod" placeholder="Ej: Kg"></div>
+          <div class="fg"><label>Precio</label><input class="inp np-precio" type="number" min="0" placeholder="0"></div>
+          <button class="btn-icon-del" onclick="this.closest('.codigo-row').remove()"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>
+      <button class="btn btn-outline" style="width:100%;margin-top:8px" onclick="addCodigoRow()">
+        <i class="fa-solid fa-plus"></i> Agregar otra unidad
+      </button>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="cerrarModal('modalNuevoProductoBg')">Cancelar</button>
+      <button class="btn btn-blue" onclick="guardarNuevoProducto()"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- NUEVO: Modal Nuevo Producto Pan -->
+<div class="modal-bg" id="modalNuevoProductoPanBg">
+  <div class="modal">
+    <div class="modal-hd">
+      <span class="modal-ttl">🍞 Agregar Nuevo Pan</span>
+      <button class="modal-x" onclick="cerrarModal('modalNuevoProductoPanBg')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="fg">
+        <label>Nombre del Pan <span class="req">*</span></label>
+        <input class="inp" id="npNombrePan" placeholder="Ej: Pan Marraqueta">
+      </div>
+      <div id="npCodigosPan">
+        <div class="codigo-row">
+          <div class="fg"><label>Unidad/Código 1</label><input class="inp np-cod-pan" placeholder="Ej: Kg"></div>
+          <div class="fg"><label>Precio</label><input class="inp np-precio-pan" type="number" min="0" placeholder="0"></div>
+          <button class="btn-icon-del" onclick="this.closest('.codigo-row').remove()"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>
+      <button class="btn btn-outline" style="width:100%;margin-top:8px" onclick="addCodigoRowPan()">
+        <i class="fa-solid fa-plus"></i> Agregar otra unidad
+      </button>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="cerrarModal('modalNuevoProductoPanBg')">Cancelar</button>
+      <button class="btn btn-amber" onclick="guardarNuevoProductoPan()"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Email -->
+<div class="modal-bg" id="modalEmailBg">
+  <div class="modal modal-email">
+    <div class="gmail-header">
+      <span class="gmail-title">Nuevo mensaje</span>
+      <div class="gmail-controls">
+        <button class="gmail-ctrl" onclick="cerrarModal('modalEmailBg')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+    <input type="hidden" id="emailTipo">
+    <input type="hidden" id="emailMes">
+    <input type="hidden" id="emailAnio">
+    <input type="hidden" id="emailId">
+    <div class="gmail-fields">
+      <div class="gmail-field">
+        <span class="gmail-field-label">Para</span>
+        <input class="gmail-field-inp" id="emailPara" type="email" placeholder="destinatario@correo.com">
+      </div>
+      <div class="gmail-field">
+        <span class="gmail-field-label">Asunto</span>
+        <input class="gmail-field-inp" id="emailAsunto" placeholder="Asunto del correo">
+      </div>
+    </div>
+    <div class="gmail-body-wrap">
+      <textarea class="gmail-body" id="emailCuerpo" placeholder="Escribe tu mensaje aquí…"></textarea>
+    </div>
+    <div class="gmail-attach-preview">
+      <i class="fa-solid fa-paperclip"></i> <span id="emailAttachNombre">—</span>
+    </div>
+    <div class="gmail-footer">
+      <button class="btn btn-blue btn-send" id="btnEnviarEmail" onclick="enviarEmail()">
+        <i class="fa-solid fa-paper-plane"></i> Enviar
+      </button>
+      <span class="gmail-tool-tip">El PDF se adjuntará automáticamente</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- v5.0: Modal Cotización -->
+<div class="modal-bg" id="modalCotBg">
+  <div class="modal modal-xl">
+    <div class="modal-hd">
+      <span class="modal-ttl" id="cotTitulo">Nueva Cotización</span>
+      <button class="modal-x" onclick="cerrarModal('modalCotBg')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row form-row-4">
+        <div class="fg"><label>Fecha <span class="req">*</span></label><input class="inp" id="cotFecha" type="date"></div>
+        <div class="fg"><label>Línea</label>
+          <select class="inp" id="cotLineaEd" onchange="cambiarLineaCot()"><option>General</option><option>Pan</option></select></div>
+        <div class="fg"><label>Cliente / Unidad</label><input class="inp" id="cotCliente"></div>
+        <div class="fg"><label>Referencia</label><input class="inp" id="cotReferencia" placeholder="Ej: Celebración fin de año"></div>
+      </div>
+      <div class="fg"><label>Observación</label><input class="inp" id="cotObs" placeholder="Opcional"></div>
+      <datalist id="dlCotProductos"></datalist>
+      <div style="overflow:auto">
+        <table class="cot-items">
+          <thead><tr><th>Producto</th><th>Unidad</th><th>Cantidad</th><th>Precio unit.</th><th>Subtotal</th><th></th></tr></thead>
+          <tbody id="cotItems"></tbody>
+        </table>
+      </div>
+      <div class="cot-foot">
+        <button class="btn btn-outline" id="cotAddRow" onclick="agregarFilaCot()"><i class="fa-solid fa-plus"></i> Agregar producto</button>
+        <div class="cot-total">Total: <b id="cotTotal">$0</b></div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="cerrarModal('modalCotBg')">Cerrar</button>
+      <button class="btn btn-blue" id="btnGuardarCot" onclick="guardarCot()"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- v5.1: Modal cambiar nombre de producto -->
+<div class="modal-bg" id="modalRenombrarBg">
+  <div class="modal">
+    <div class="modal-hd">
+      <span class="modal-ttl"><i class="fa-solid fa-pen"></i> Cambiar nombre del producto</span>
+      <button class="modal-x" onclick="cerrarModal('modalRenombrarBg')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="rnLinea"><input type="hidden" id="rnActual">
+      <div class="fg"><label>Nombre actual</label><div class="ro-box" id="rnActualTxt"></div></div>
+      <div class="fg"><label>Nuevo nombre <span class="req">*</span></label>
+        <input class="inp" id="rnNuevo" onkeydown="if(event.key==='Enter')guardarRenombrar()"></div>
+      <label class="chk-line"><input type="checkbox" id="rnHist" checked>
+        <span>Actualizar también el historial de compras <small>(recomendado: así los reportes y el detalle mensual muestran el nombre nuevo)</small></span></label>
+      <p class="ia-nota">Se cambian todas sus unidades y precios, y las equivalencias del importador de Excel.
+        Las cotizaciones ya emitidas conservan el nombre con que se enviaron.</p>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="cerrarModal('modalRenombrarBg')">Cancelar</button>
+      <button class="btn btn-blue" id="btnRenombrar" onclick="guardarRenombrar()"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- v5.0: Modal configuración IA -->
+<div class="modal-bg" id="modalIABg">
+  <div class="modal">
+    <div class="modal-hd">
+      <span class="modal-ttl"><i class="fa-solid fa-robot"></i> Configurar IA (Gemini)</span>
+      <button class="modal-x" onclick="cerrarModal('modalIABg')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <ol class="ia-pasos">
+        <li>Entra a <b>aistudio.google.com/apikey</b> con tu cuenta de Google.</li>
+        <li>Presiona <b>Create API key</b> y copia la clave.</li>
+        <li>Pégala aquí y presiona <b>Guardar</b>, luego <b>Probar conexión</b>.</li>
+      </ol>
+      <div class="fg"><label>Clave de API</label><input class="inp" id="iaClave" type="password" placeholder="(deja vacío para no cambiarla)" autocomplete="off"></div>
+      <div class="fg"><label>Modelo (opcional)</label><input class="inp" id="iaModelo" placeholder="gemini-3.1-flash-lite"></div>
+      <div class="alert alert-info" id="iaEstado">Consultando…</div>
+      <p class="ia-nota">La clave queda guardada en las Propiedades del script, no en la planilla. En el nivel gratuito, Google puede usar
+        el contenido enviado para mejorar sus productos.</p>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-outline" onclick="probarConexionIA()"><i class="fa-solid fa-plug"></i> Probar conexión</button>
+      <button class="btn btn-blue" onclick="guardarConfigIA()"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script src="js/oc.js"></script>
+</body>
+</html>
